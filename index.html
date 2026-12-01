@@ -253,6 +253,7 @@
         warm: [0.60, 0.33, 0.13], warmK: 0.105,
         cool: [0.12, 0.18, 0.33], coolK: 0.115, vig: 0.46
       },
+      haze: { horizon: [0.70, 0.40, 0.17], k: 0.155, band: [0.52, 0.36, 0.19], bandK: 0.105 }, nebula: [0.76, 0.84, 1.00],
       foliage: { a: [0.032, 0.185, 0.105], b: [0.095, 0.680, 0.300] },
       lights: [[[1.00, 0.58, 0.22], 0.62], [[1.00, 0.87, 0.64], 0.29], [[0.96, 0.30, 0.23], 0.09]],
       garland: [1.00, 0.72, 0.30],
@@ -280,6 +281,7 @@
         warm: [0.78, 0.30, 0.40], warmK: 0.120,
         cool: [0.30, 0.17, 0.36], coolK: 0.120, vig: 0.46
       },
+      haze: { horizon: [0.76, 0.38, 0.44], k: 0.165, band: [0.64, 0.36, 0.44], bandK: 0.110 }, nebula: [0.90, 0.74, 0.94],
       foliage: { a: [0.100, 0.036, 0.066], b: [0.540, 0.205, 0.295] },
       lights: [[[1.00, 0.62, 0.58], 0.40], [[1.00, 0.91, 0.87], 0.38], [[0.95, 0.28, 0.45], 0.22]],
       garland: [1.00, 0.74, 0.66],
@@ -307,6 +309,7 @@
         warm: [0.22, 0.46, 0.74], warmK: 0.115,
         cool: [0.30, 0.52, 0.86], coolK: 0.130, vig: 0.47
       },
+      haze: { horizon: [0.34, 0.56, 0.72], k: 0.150, band: [0.30, 0.48, 0.66], bandK: 0.100 }, nebula: [0.72, 0.86, 1.00],
       foliage: { a: [0.024, 0.105, 0.150], b: [0.115, 0.520, 0.680] },
       lights: [[[0.82, 0.94, 1.00], 0.45], [[0.55, 0.86, 1.00], 0.32], [[1.00, 0.86, 0.60], 0.23]],
       garland: [0.76, 0.94, 1.00],
@@ -334,6 +337,7 @@
         warm: [0.50, 0.42, 0.28], warmK: 0.070,
         cool: [0.20, 0.26, 0.34], coolK: 0.105, vig: 0.50
       },
+      haze: { horizon: [0.46, 0.40, 0.28], k: 0.095, band: [0.38, 0.36, 0.30], bandK: 0.070 }, nebula: [0.74, 0.78, 0.86],
       foliage: { a: [0.040, 0.066, 0.058], b: [0.300, 0.420, 0.370] },
       lights: [[[0.95, 0.96, 0.98], 0.70], [[0.92, 0.82, 0.62], 0.30]],
       garland: [0.90, 0.89, 0.84],
@@ -539,9 +543,12 @@
     'void main(){ vUv = aClip * 0.5 + 0.5; gl_Position = vec4(aClip, 0.0, 1.0); }',
     'precision mediump float;\n' +
     'varying vec2 vUv;\n' +
+    'uniform float uTime;\n' +
     'uniform vec3 uTop;\nuniform vec3 uMid;\nuniform vec3 uBot;\n' +
     'uniform vec3 uWarm;\nuniform vec3 uCool;\n' +
     'uniform float uWarmK;\nuniform float uCoolK;\nuniform float uVig;\n' +
+    'uniform vec3 uHorizon;\nuniform float uHorizonK;\n' +
+    'uniform vec3 uBand;\nuniform float uBandK;\n' +
     'void main(){\n' +
     '  vec2 p = vUv;\n' +
     '  vec3 c = mix(uBot, uMid, smoothstep(0.0, 0.58, p.y));\n' +
@@ -550,13 +557,19 @@
     '  c += uWarm * exp(-d1 * d1 * 12.0) * uWarmK;\n' +
     '  float d2 = length((p - vec2(0.14, 0.87)) * vec2(1.0, 1.30));\n' +
     '  c += uCool * exp(-d2 * d2 * 8.0) * uCoolK;\n' +
+    '  float hzBand = exp(-pow((p.y - 0.42) * 6.0, 2.0));\n' +
+    '  float hzDome = exp(-pow((p.y - 0.38) * 3.0, 2.0)) * exp(-pow((p.x - 0.5) * 1.45, 2.0));\n' +
+    '  c += uHorizon * (hzBand * 0.5 + hzDome * 0.95) * uHorizonK;\n' +
+    '  float mb1 = exp(-pow((p.y - 0.30 + sin(p.x * 3.2 + uTime * 0.05) * 0.020) * 12.0, 2.0));\n' +
+    '  float mb2 = exp(-pow((p.y - 0.60 + sin(p.x * 2.4 - uTime * 0.036) * 0.028) * 14.0, 2.0));\n' +
+    '  c += uBand * (mb1 * 0.55 + mb2 * 0.38) * uBandK;\n' +
     '  float vg = length((p - vec2(0.5, 0.5)) * vec2(1.02, 1.0));\n' +
     '  c *= 1.0 - uVig * pow(vg, 2.0);\n' +
     '  float nn = fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);\n' +
     '  c += (nn - 0.5) * 0.006;\n' +
     '  gl_FragColor = vec4(c, 1.0);\n' +
     '}',
-    ['uTop', 'uMid', 'uBot', 'uWarm', 'uCool', 'uWarmK', 'uCoolK', 'uVig'], ['aClip']);
+    ['uTop', 'uMid', 'uBot', 'uWarm', 'uCool', 'uWarmK', 'uCoolK', 'uVig', 'uHorizon', 'uHorizonK', 'uBand', 'uBandK', 'uTime'], ['aClip']);
 
   var pointProg = link(
     'precision highp float;\n' +
@@ -1273,6 +1286,11 @@
     gl.uniform1f(o.u.uWarmK, CUR.bg.warmK);
     gl.uniform1f(o.u.uCoolK, CUR.bg.coolK);
     gl.uniform1f(o.u.uVig, CUR.bg.vig);
+    gl.uniform1f(o.u.uTime, T);
+    gl.uniform3fv(o.u.uHorizon, CUR.haze.horizon);
+    gl.uniform1f(o.u.uHorizonK, CUR.haze.k);
+    gl.uniform3fv(o.u.uBand, CUR.haze.band);
+    gl.uniform1f(o.u.uBandK, CUR.haze.bandK);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -1404,8 +1422,11 @@
   }
 
   var METEOR_DEBUG = /[?&]meteor=1/.test(location.search);
-  var meteor = { on: false, t: 0, dur: 2.40, next: METEOR_DEBUG ? 0.7 : 3.0,
-                 p0: [0, 0, 0], d: [0, 0, 0] };
+  var MMAX = 3, MTRAIL = 9;
+  var METEORS = [];
+  for (var mp = 0; mp < MMAX; mp++) METEORS.push({ on: false, t: 0, dur: 2.2, p0: [0, 0, 0], d: [0, 0, 0] });
+  var meteorNext = METEOR_DEBUG ? 0.6 : 0.9;
+  var meteorSayLock = 0;
 
   // —— 文案与星空联动
   var whisper = document.getElementById('whisper');
@@ -1545,18 +1566,21 @@
 
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
 
-    // 星云：缓慢漂移 + 呼吸
-    for (var nb = 0; nb < 2; nb++) {
+    // 星云 ×2 + 地平线雾状光带 ×2
+    for (var nb = 0; nb < 4; nb++) {
       var NN = nb === 0
-        ? { tex: texNeb1, ang: 0.90, rad: 17.0, y: 7.4, size: 9.4, rot: 0.085, asp: 1.35, a: 0.070 }
-        : { tex: texNeb2, ang: 3.62, rad: 19.5, y: 9.6, size: 11.5, rot: -0.060, asp: 1.00, a: 0.052 };
-      var nAng = NN.ang + T * 0.0085;
+        ? { tex: texNeb1, ang: 0.90, rad: 17.0, y: 7.4, size: 9.4, rot: 0.085, asp: 1.35, a: 0.070, c: CUR.nebula || [0.76, 0.84, 1.00] }
+        : nb === 1
+        ? { tex: texNeb2, ang: 3.62, rad: 19.5, y: 9.6, size: 11.5, rot: -0.060, asp: 1.00, a: 0.052, c: CUR.nebula || [0.76, 0.84, 1.00] }
+        : nb === 2
+        ? { tex: texNeb1, ang: 2.25, rad: 13.5, y: 0.55, size: 8.6, rot: 0.020, asp: 3.2, a: 0.085, c: CUR.haze.band }
+        : { tex: texNeb2, ang: 4.62, rad: 15.0, y: 0.42, size: 9.6, rot: -0.015, asp: 2.8, a: 0.070, c: CUR.haze.band };
+      var nAng = NN.ang + T * (nb < 2 ? 0.0085 : 0.0140);
       var nx = Math.cos(nAng) * NN.rad;
       var nz = Math.sin(nAng) * NN.rad;
-      var ny = NN.y + Math.sin(T * 0.045 + nb * 2.1) * 0.9;
+      var ny = NN.y + Math.sin(T * 0.045 + nb * 2.1) * (nb < 2 ? 0.9 : 0.16);
       var nsz = NN.size * (1 + Math.sin(T * 0.033 + nb * 1.3) * 0.10);
-      drawSprite(mVP, NN.tex, nx, ny, nz, nsz, T * NN.rot + nb * 1.7,
-                 CUR.nebula || [0.76, 0.84, 1.00], NN.a * GA, NN.asp);
+      drawSprite(mVP, NN.tex, nx, ny, nz, nsz, T * NN.rot + nb * 1.7, NN.c, NN.a * GA, NN.asp);
     }
 
     // 三层星空
@@ -1581,63 +1605,62 @@
     drawAmbient(mVP, projScale, 0.85 * GA);
     drawSnow(mVP, projScale, 0.80 * GA);
 
-    // 偶发流星
-    if (!meteor.on && T > meteor.next) {
-      meteor.on = true; meteor.t = 0;
-      say(METEOR[metIdx++ % METEOR.length], 5800);
-      skyBoost = 1.0;
-      baseT = Math.max(baseT, T + 12);
-      nebT = Math.max(nebT, T + 12);
-      // 相对相机生成：起点在视野上缘一侧，横向掠过画面
-      var mSide = (Math.random() < 0.5 ? -1 : 1) * (4.8 + Math.random() * 1.4);
-      var mF = 12.5;
-      meteor.p0[0] = eye[0] + (0 - eye[0]) / Math.sqrt(Math.pow(eye[0], 2) + Math.pow(eye[1] - 1.6, 2) + Math.pow(eye[2], 2)) * mF
-                   + basisRight[0] * mSide + basisUp[0] * 3.1;
-      meteor.p0[1] = eye[1] + (1.6 - eye[1]) / Math.sqrt(Math.pow(eye[0], 2) + Math.pow(eye[1] - 1.6, 2) + Math.pow(eye[2], 2)) * mF
-                   + basisRight[1] * mSide + basisUp[1] * 3.1;
-      meteor.p0[2] = eye[2] + (0 - eye[2]) / Math.sqrt(Math.pow(eye[0], 2) + Math.pow(eye[1] - 1.6, 2) + Math.pow(eye[2], 2)) * mF
-                   + basisRight[2] * mSide + basisUp[2] * 3.1;
-      var vSign = -mSide / Math.abs(mSide);
-      var vx = basisRight[0] * vSign - basisUp[0] * 0.13;
-      var vy = basisRight[1] * vSign - basisUp[1] * 0.13;
-      var vz = basisRight[2] * vSign - basisUp[2] * 0.13;
-      var vLen = Math.sqrt(vx * vx + vy * vy + vz * vz);
-      var vSpd = 3.0 + Math.random() * 0.8;
-      meteor.d[0] = vx / vLen * vSpd;
-      meteor.d[1] = vy / vLen * vSpd;
-      meteor.d[2] = vz / vLen * vSpd;
-    }
-    if (meteor.on) {
-      meteor.t += dt;
-      var mk = meteor.t / meteor.dur;
-      if (mk >= 1) {
-        meteor.on = false;
-        meteor.next = T + (METEOR_DEBUG ? 0.35 : 4 + Math.random() * 6);
-      } else {
-        var mpx = meteor.p0[0] + meteor.d[0] * meteor.t;
-        var mpy = meteor.p0[1] + meteor.d[1] * meteor.t;
-        var mpz = meteor.p0[2] + meteor.d[2] * meteor.t;
-        var sdx = meteor.d[0] * basisRight[0] + meteor.d[1] * basisRight[1] + meteor.d[2] * basisRight[2];
-        var sdy = meteor.d[0] * basisUp[0] + meteor.d[1] * basisUp[1] + meteor.d[2] * basisUp[2];
-        var mrot = Math.atan2(sdy, sdx);
-        var menv = Math.sin(Math.PI * mk);
-
-        // 拖尾：12 段沿轨迹向后排布，细而锐，亮度快速衰减
-        for (var ti = 1; ti <= 12; ti++) {
-          var tb = ti * 0.052;
-          var tk = 1 - ti / 13;
-          drawSprite(mVP, texGlow,
-            mpx - meteor.d[0] * tb, mpy - meteor.d[1] * tb, mpz - meteor.d[2] * tb,
-            0.30 * (0.22 + 0.78 * tk), mrot, CUR.star,
-            0.52 * tk * tk * menv * GA, 2.4);
+    // 流星群：相对相机生成，保证轨迹横穿画面
+    if (T > meteorNext) {
+      var mslot = null;
+      for (var mq = 0; mq < MMAX; mq++) if (!METEORS[mq].on) { mslot = METEORS[mq]; break; }
+      if (mslot) {
+        mslot.on = true; mslot.t = 0;
+        mslot.dur = 1.9 + Math.random() * 0.8;
+        var mSide = (Math.random() < 0.5 ? -1 : 1) * (4.8 + Math.random() * 1.4);
+        var mFl = Math.sqrt(eye[0] * eye[0] + Math.pow(eye[1] - 1.6, 2) + eye[2] * eye[2]);
+        mslot.p0[0] = eye[0] - eye[0] / mFl * 12.5 + basisRight[0] * mSide + basisUp[0] * 3.1;
+        mslot.p0[1] = eye[1] + (1.6 - eye[1]) / mFl * 12.5 + basisRight[1] * mSide + basisUp[1] * 3.1;
+        mslot.p0[2] = eye[2] - eye[2] / mFl * 12.5 + basisRight[2] * mSide + basisUp[2] * 3.1;
+        var vSign = -mSide / Math.abs(mSide);
+        var vx = basisRight[0] * vSign - basisUp[0] * 0.13;
+        var vy = basisRight[1] * vSign - basisUp[1] * 0.13;
+        var vz = basisRight[2] * vSign - basisUp[2] * 0.13;
+        var vLen = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        var vSpd = 2.9 + Math.random() * 0.8;
+        mslot.d[0] = vx / vLen * vSpd;
+        mslot.d[1] = vy / vLen * vSpd;
+        mslot.d[2] = vz / vLen * vSpd;
+        skyBoost = Math.min(1.0, skyBoost + 0.5);
+        if (nowMs > meteorSayLock) {
+          say(METEOR[metIdx++ % METEOR.length], 5200);
+          meteorSayLock = nowMs + 7200;
+          baseT = Math.max(baseT, T + 11);
+          nebT = Math.max(nebT, T + 11);
         }
-
-        // 亮头部：柔光 + 白色核心
-        drawSprite(mVP, texGlow, mpx, mpy, mpz, 0.42, mrot, [1.00, 0.98, 0.94], 0.85 * menv * GA, 3.0);
-        drawSprite(mVP, texGlow, mpx, mpy, mpz, 0.17, 0, [1.00, 1.00, 1.00], 1.00 * menv * GA, 1.0);
       }
+      meteorNext = T + (METEOR_DEBUG ? 0.4 : 1.5 + Math.random() * 2.1);
     }
 
+    for (var mi2 = 0; mi2 < MMAX; mi2++) {
+      var MM = METEORS[mi2];
+      if (!MM.on) continue;
+      MM.t += dt;
+      var mk = MM.t / MM.dur;
+      if (mk >= 1) { MM.on = false; continue; }
+      var mpx = MM.p0[0] + MM.d[0] * MM.t;
+      var mpy = MM.p0[1] + MM.d[1] * MM.t;
+      var mpz = MM.p0[2] + MM.d[2] * MM.t;
+      var sdx = MM.d[0] * basisRight[0] + MM.d[1] * basisRight[1] + MM.d[2] * basisRight[2];
+      var sdy = MM.d[0] * basisUp[0] + MM.d[1] * basisUp[1] + MM.d[2] * basisUp[2];
+      var mrot = Math.atan2(sdy, sdx);
+      var menv = Math.sin(Math.PI * mk);
+      for (var ti = 1; ti <= MTRAIL; ti++) {
+        var tb = ti * 0.052;
+        var tk = 1 - ti / (MTRAIL + 1);
+        drawSprite(mVP, texGlow,
+          mpx - MM.d[0] * tb, mpy - MM.d[1] * tb, mpz - MM.d[2] * tb,
+          0.26 * (0.22 + 0.78 * tk), mrot, CUR.star,
+          0.44 * tk * tk * menv * GA, 2.4);
+      }
+      drawSprite(mVP, texGlow, mpx, mpy, mpz, 0.34, mrot, [1.00, 0.98, 0.94], 0.80 * menv * GA, 3.0);
+      drawSprite(mVP, texGlow, mpx, mpy, mpz, 0.14, 0, [1.00, 1.00, 1.00], 0.95 * menv * GA, 1.0);
+    }
 
     gl.disable(gl.DEPTH_TEST);
     drawSprite(mVP, texGlow, 0, STAR_Y, 0, 0.95, 0, CUR.starHalo, 0.165 * GA);
