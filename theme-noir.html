@@ -138,6 +138,20 @@
     color: var(--sub);
     transition: color 1s ease;
   }
+  .ui .whisper{
+    animation: none;
+    opacity: 0;
+    margin-top: 20px;
+    font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", serif;
+    font-size: clamp(10.5px, 1.05vw, 13px);
+    letter-spacing: .30em;
+    text-indent: .30em;
+    color: var(--sub);
+    transition: opacity .78s ease, transform .78s ease;
+  }
+  .ui .whisper.show{ opacity: 1; }
+  .ui .whisper.out{ opacity: 0; transform: translateY(-8px); }
+
   .hint{
     position: absolute;
     left: 50%; bottom: max(2.2vh, 12px);
@@ -202,6 +216,7 @@
     <div class="kicker">A LITTLE WINTER LIGHT</div>
     <h1>Merry Christmas</h1>
     <div class="sub">圣 诞 快 乐</div>
+    <div class="whisper" id="whisper"></div>
   </div>
   <div class="hint" id="hint">拖动旋转 · 双指 / 滚轮缩放 · 双击复位</div>
   <div class="ver" id="ver">极夜鎏金</div>
@@ -467,6 +482,24 @@
     SN_sp.push(0.22 + 0.62 * Math.random());
   }
 
+  // —— 三层星空（天球，随视角旋转、无视差）
+  var SK_dir = [], SK_par = [], SK_col = [];
+  var SKN = SMALL ? 430 : 800;
+  for (var si = 0; si < SKN; si++) {
+    var sy = 0.04 + 0.96 * Math.pow(Math.random(), 0.62);   // 集中在上半球
+    var sr = Math.sqrt(Math.max(0, 1 - sy * sy));
+    var sa = Math.random() * TAU;
+    var lay = Math.random(), ssize, stwk, sbr;
+    if (lay < 0.60)      { ssize = 0.7 + 0.8 * Math.random();  stwk = 0.5 + 0.4 * Math.random();  sbr = 0.42; }
+    else if (lay < 0.92) { ssize = 1.4 + 1.1 * Math.random();  stwk = 1.1 + 0.6 * Math.random();  sbr = 0.68; }
+    else                 { ssize = 2.6 + 1.6 * Math.random();  stwk = 2.0 + 0.9 * Math.random();  sbr = 1.00; }
+    var sc = Math.random();
+    var scol = sc < 0.78 ? [0.84, 0.89, 1.00] : (sc < 0.93 ? [1.00, 0.93, 0.80] : [0.72, 0.84, 1.00]);
+    SK_dir.push(sr * Math.cos(sa), sy, sr * Math.sin(sa));
+    SK_par.push(ssize, Math.random() * TAU, stwk, sbr);
+    SK_col.push(scol[0], scol[1], scol[2]);
+  }
+
   /* ================= 着色器 ================= */
   function compile(type, src) {
     var sh = gl.createShader(type);
@@ -613,6 +646,31 @@
     ['uVP', 'uTime', 'uProjScale', 'uAlpha', 'uRange', 'uTint'],
     ['aPos', 'aSize', 'aPhase', 'aSpeed']);
 
+  // —— 天球星空：w=0 让平移矩阵失效，星星只随视角转动、不产生视差
+  var skyProg = link(
+    'precision highp float;\n' +
+    'attribute vec3 aDir;\nattribute vec4 aParam;\nattribute vec3 aCol;\n' +
+    'uniform mat4 uVP;\nuniform float uTime;\nuniform float uSizeK;\nuniform float uAlpha;\n' +
+    'varying vec3 vCol;\n' +
+    'void main(){\n' +
+    '  gl_Position = uVP * vec4(aDir * 42.0, 0.0);\n' +
+    '  float tw = 0.52 + 0.48 * sin(uTime * aParam.z + aParam.y);\n' +
+    '  float flare = pow(max(0.0, sin(uTime * 1.55 + aParam.y * 5.3)), 22.0);\n' +
+    '  gl_PointSize = aParam.x * uSizeK;\n' +
+    '  vCol = aCol * (0.38 + 0.74 * tw + flare * 1.7) * aParam.w * uAlpha;\n' +
+    '}',
+    'precision mediump float;\n' +
+    'varying vec3 vCol;\n' +
+    'void main(){\n' +
+    '  vec2 uv = gl_PointCoord - 0.5;\n' +
+    '  float d = length(uv) * 2.0;\n' +
+    '  if (d > 1.0) discard;\n' +
+    '  float soft = pow(1.0 - d, 2.6);\n' +
+    '  float core = pow(max(0.0, 1.0 - d * 2.6), 5.0);\n' +
+    '  gl_FragColor = vec4(vCol, soft * 0.55 + core * 0.75);\n' +
+    '}',
+    ['uVP', 'uTime', 'uSizeK', 'uAlpha'], ['aDir', 'aParam', 'aCol']);
+
   var spriteProg = link(
     'precision highp float;\n' +
     'attribute vec2 aCorner;\n' +
@@ -706,6 +764,7 @@
   var bAmbSeed = buf(AM_seed), bAmbPar = buf(AM_par);
   var bAmbCol = gl.createBuffer();
   var bSnPos = buf(SN_pos), bSnSize = buf(SN_size), bSnPh = buf(SN_ph), bSnSp = buf(SN_sp);
+  var bSkDir = buf(SK_dir), bSkPar = buf(SK_par), bSkCol = buf(SK_col);
   var bClip = buf([-1, -1, 1, -1, -1, 1, 1, 1]);
   var bCorner = buf([-1, -1, 1, -1, -1, 1, 1, 1]);
 
@@ -830,6 +889,34 @@
   }
   var texGlow = makeGlow();
   var texStar = makeStar();
+
+  // —— 星云：多团柔色叠加，程序化生成
+  function makeNebula(seed) {
+    var S = 512, cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    var c = cv.getContext('2d');
+    var st = seed >>> 0;
+    var rnd = function () {
+      st = (st * 1664525 + 1013904223) >>> 0;
+      return st / 4294967296;
+    };
+    var pal = [[96, 132, 214], [132, 104, 196], [86, 168, 190], [150, 120, 210], [110, 150, 230]];
+    for (var i = 0; i < 11; i++) {
+      var x = S * (0.18 + 0.64 * rnd());
+      var y = S * (0.18 + 0.64 * rnd());
+      var r = S * (0.10 + 0.24 * rnd());
+      var pc = pal[(rnd() * pal.length) | 0];
+      var g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0.00, 'rgba(' + pc[0] + ',' + pc[1] + ',' + pc[2] + ',0.22)');
+      g.addColorStop(0.55, 'rgba(' + pc[0] + ',' + pc[1] + ',' + pc[2] + ',0.07)');
+      g.addColorStop(1.00, 'rgba(' + pc[0] + ',' + pc[1] + ',' + pc[2] + ',0)');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+    }
+    return texFromCanvas(cv);
+  }
+  var texNeb1 = makeNebula(1201);
+  var texNeb2 = makeNebula(88231);
 
   /* ================= 主题应用 ================= */
   var CUR = null;
@@ -1259,6 +1346,19 @@
     gl.drawElements(gl.TRIANGLES, RIP_SEG * 3, gl.UNSIGNED_SHORT, 0);
   }
 
+  function drawSky(VP, alpha) {
+    var o = skyProg;
+    gl.useProgram(o.p);
+    attr(o, 'aDir', bSkDir, 3);
+    attr(o, 'aParam', bSkPar, 4);
+    attr(o, 'aCol', bSkCol, 3);
+    gl.uniformMatrix4fv(o.u.uVP, false, VP);
+    gl.uniform1f(o.u.uTime, T);
+    gl.uniform1f(o.u.uSizeK, HGT / 1000);
+    gl.uniform1f(o.u.uAlpha, alpha);
+    gl.drawArrays(gl.POINTS, 0, SKN);
+  }
+
   function drawSprite(VP, tex, cx, cy, cz, size, rot, tint, alpha, aspect) {
     var o = spriteProg;
     gl.useProgram(o.p);
@@ -1292,6 +1392,41 @@
   var meteor = { on: false, t: 0, dur: 1.15, next: 3.5,
                  p0: [0, 0, 0], d: [0, 0, 0] };
 
+  // —— 文案与星空联动
+  var whisper = document.getElementById('whisper');
+  var BASE = [
+    '夜色很深，灯刚好够暖',
+    '雪落得很慢，像有人在等',
+    '树在轻轻晃，是风路过',
+    '今晚的星星，比昨晚多几颗',
+    '许个愿吧，反正没人看见',
+    '光攒了一整年，就为今晚'
+  ];
+  var METEOR = [
+    '✦ 流星划过 · 快许愿',
+    '✦ 刚才那颗，替你把愿望收好了',
+    '✦ 又一颗，这次别眨眼',
+    '✦ 它走得很快，愿望记得很快'
+  ];
+  var NEBULA = [
+    '✧ 远处的星云，慢慢换了个姿势',
+    '✧ 星云漂过来了，带着一点蓝',
+    '✧ 那片雾气，是还没点亮的星星'
+  ];
+  var whisperLock = 0, baseIdx = 0, baseT = 2.4, nebT = 27, metIdx = 0, nebIdx = 0;
+  var skyBoost = 0;
+
+  function say(text, holdMs) {
+    if (whisper.textContent === text) return;
+    whisper.classList.add('out');
+    setTimeout(function () {
+      whisper.textContent = text;
+      whisper.classList.remove('out');
+      whisper.classList.add('show');
+    }, 790);
+    whisperLock = performance.now() + (holdMs || 0) + 820;
+  }
+
   var startT = performance.now();
   var lastT = startT;
   var T = 0;
@@ -1306,9 +1441,23 @@
     requestAnimationFrame(frame);
     if (document.hidden) { lastT = now; return; }
 
+    // 文案节拍
+    var nowMs = performance.now();
+    if (nowMs > whisperLock && T > baseT) {
+      say(BASE[baseIdx % BASE.length], 0);
+      baseIdx++;
+      baseT = T + 9 + Math.random() * 3;
+    }
+    if (T > nebT) {
+      if (nowMs > whisperLock) say(NEBULA[nebIdx++ % NEBULA.length], 5800);
+      nebT = T + 44 + Math.random() * 22;
+      baseT = Math.max(baseT, T + 11);
+    }
+
     var rawDt = (now - lastT) / 1000;
     var dt = Math.min(0.05, rawDt);
     lastT = now;
+    skyBoost *= Math.exp(-1.1 * dt);
     T = (now - startT) / 1000;
 
     if (fpsBox) {
@@ -1381,6 +1530,23 @@
 
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
 
+    // 星云：缓慢漂移 + 呼吸
+    for (var nb = 0; nb < 2; nb++) {
+      var NN = nb === 0
+        ? { tex: texNeb1, ang: 0.90, rad: 17.0, y: 7.4, size: 9.4, rot: 0.085, asp: 1.35, a: 0.070 }
+        : { tex: texNeb2, ang: 3.62, rad: 19.5, y: 9.6, size: 11.5, rot: -0.060, asp: 1.00, a: 0.052 };
+      var nAng = NN.ang + T * 0.0085;
+      var nx = Math.cos(nAng) * NN.rad;
+      var nz = Math.sin(nAng) * NN.rad;
+      var ny = NN.y + Math.sin(T * 0.045 + nb * 2.1) * 0.9;
+      var nsz = NN.size * (1 + Math.sin(T * 0.033 + nb * 1.3) * 0.10);
+      drawSprite(mVP, NN.tex, nx, ny, nz, nsz, T * NN.rot + nb * 1.7,
+                 CUR.nebula || [0.76, 0.84, 1.00], NN.a * GA, NN.asp);
+    }
+
+    // 三层星空
+    drawSky(mVP, (0.85 + 0.55 * skyBoost) * GA);
+
     drawSprite(mVP, texGlow, -4.8, 4.1, -6.4, 3.4, 0, CUR.moon, 0.085 * GA);
     drawSprite(mVP, texGlow, -4.8, 4.1, -6.4, 1.05, 0, CUR.moon, 0.14 * GA);
     drawSprite(mVP, texGlow, 0, 1.78, 0, 3.1, 0, CUR.aura, 0.058 * GA);
@@ -1403,6 +1569,10 @@
     // 偶发流星
     if (!meteor.on && T > meteor.next) {
       meteor.on = true; meteor.t = 0;
+      say(METEOR[metIdx++ % METEOR.length], 5800);
+      skyBoost = 1.0;
+      baseT = Math.max(baseT, T + 12);
+      nebT = Math.max(nebT, T + 12);
       var mAng = Math.random() * TAU;
       var mRad = 7.0 + Math.random() * 2.5;
       meteor.p0[0] = Math.cos(mAng) * mRad;
