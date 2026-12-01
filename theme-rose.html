@@ -138,19 +138,33 @@
     color: var(--sub);
     transition: color 1s ease;
   }
-  .ui .whisper{
-    animation: none;
-    opacity: 0;
-    margin-top: 20px;
+  .whisper{
+    position: absolute;
+    left: 0; right: 0;
+    top: max(62px, calc(env(safe-area-inset-top, 0px) + 58px));
+    z-index: 3;
+    text-align: center;
+    pointer-events: none;
     font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", serif;
-    font-size: clamp(10.5px, 1.05vw, 13px);
-    letter-spacing: .30em;
-    text-indent: .30em;
-    color: var(--sub);
+    font-size: clamp(16px, 1.85vw, 23px);
+    font-weight: 500;
+    letter-spacing: .26em;
+    text-indent: .26em;
+    color: var(--g2);
+    opacity: 0;
+    transform: translateY(6px);
     transition: opacity .78s ease, transform .78s ease;
+    text-shadow:
+      0 0 22px rgba(0, 0, 0, .62),
+      0 2px 10px rgba(0, 0, 0, .55),
+      0 0 34px rgba(255, 236, 190, .30);
+    will-change: opacity, transform;
   }
-  .ui .whisper.show{ opacity: 1; }
-  .ui .whisper.out{ opacity: 0; transform: translateY(-8px); }
+  .whisper.show{ opacity: 1; transform: translateY(0); }
+  .whisper.out{ opacity: 0; transform: translateY(-8px); }
+  @media (max-width: 560px){
+    .whisper{ font-size: 15px; letter-spacing: .18em; text-indent: .18em; top: 60px; }
+  }
 
   .hint{
     position: absolute;
@@ -212,11 +226,11 @@
   <canvas id="gl"></canvas>
   <div class="veil"></div>
   <div class="switcher" id="switcher"></div>
+  <div class="whisper" id="whisper"></div>
   <div class="ui">
     <div class="kicker">A LITTLE WINTER LIGHT</div>
     <h1>Merry Christmas</h1>
     <div class="sub">圣 诞 快 乐</div>
-    <div class="whisper" id="whisper"></div>
   </div>
   <div class="hint" id="hint">拖动旋转 · 双指 / 滚轮缩放 · 双击复位</div>
   <div class="ver" id="ver">极夜鎏金</div>
@@ -1101,7 +1115,7 @@
 
   function fitDist(w, h) {
     var aspect = w / h;
-    return 8.6 + (aspect < 0.86 ? (0.86 - aspect) * 3.2 : 0);
+    return (aspect < 0.86 ? 8.6 + (0.86 - aspect) * 3.2 : 9.3);
   }
 
   var ptrs = new Map();
@@ -1389,7 +1403,8 @@
     document.getElementById('stage').appendChild(fpsBox);
   }
 
-  var meteor = { on: false, t: 0, dur: 1.15, next: 3.5,
+  var METEOR_DEBUG = /[?&]meteor=1/.test(location.search);
+  var meteor = { on: false, t: 0, dur: 2.40, next: METEOR_DEBUG ? 0.7 : 3.0,
                  p0: [0, 0, 0], d: [0, 0, 0] };
 
   // —— 文案与星空联动
@@ -1510,11 +1525,11 @@
     var pEff = cam.pitch + (cam.idle > 2.5 ? Math.sin(T * 0.45) * 0.011 : 0);
     var cp = Math.cos(pEff), sp = Math.sin(pEff);
     eye[0] = Math.sin(cam.yaw) * cp * d;
-    eye[1] = 1.36 + sp * d;
+    eye[1] = 1.60 + sp * d;
     eye[2] = Math.cos(cam.yaw) * cp * d;
 
     perspectiveInto(mProj, 40 * Math.PI / 180, W / HGT, 0.1, 120);
-    lookAtInto(mView, eye, [0, 1.36, 0], UP);
+    lookAtInto(mView, eye, [0, 1.60, 0], UP);
     mulInto(mVP, mProj, mView);
 
     var projScale = HGT / (2 * Math.tan(20 * Math.PI / 180));
@@ -1573,23 +1588,31 @@
       skyBoost = 1.0;
       baseT = Math.max(baseT, T + 12);
       nebT = Math.max(nebT, T + 12);
-      var mAng = Math.random() * TAU;
-      var mRad = 7.0 + Math.random() * 2.5;
-      meteor.p0[0] = Math.cos(mAng) * mRad;
-      meteor.p0[1] = 5.0 + Math.random() * 1.8;
-      meteor.p0[2] = Math.sin(mAng) * mRad;
-      var dAng = Math.random() * TAU;
-      var dSpd = 6.5 + Math.random() * 3.0;
-      meteor.d[0] = Math.cos(dAng) * dSpd;
-      meteor.d[1] = -2.6 - Math.random() * 1.6;
-      meteor.d[2] = Math.sin(dAng) * dSpd;
+      // 相对相机生成：起点在视野上缘一侧，横向掠过画面
+      var mSide = (Math.random() < 0.5 ? -1 : 1) * (4.8 + Math.random() * 1.4);
+      var mF = 12.5;
+      meteor.p0[0] = eye[0] + (0 - eye[0]) / Math.sqrt(Math.pow(eye[0], 2) + Math.pow(eye[1] - 1.6, 2) + Math.pow(eye[2], 2)) * mF
+                   + basisRight[0] * mSide + basisUp[0] * 3.1;
+      meteor.p0[1] = eye[1] + (1.6 - eye[1]) / Math.sqrt(Math.pow(eye[0], 2) + Math.pow(eye[1] - 1.6, 2) + Math.pow(eye[2], 2)) * mF
+                   + basisRight[1] * mSide + basisUp[1] * 3.1;
+      meteor.p0[2] = eye[2] + (0 - eye[2]) / Math.sqrt(Math.pow(eye[0], 2) + Math.pow(eye[1] - 1.6, 2) + Math.pow(eye[2], 2)) * mF
+                   + basisRight[2] * mSide + basisUp[2] * 3.1;
+      var vSign = -mSide / Math.abs(mSide);
+      var vx = basisRight[0] * vSign - basisUp[0] * 0.13;
+      var vy = basisRight[1] * vSign - basisUp[1] * 0.13;
+      var vz = basisRight[2] * vSign - basisUp[2] * 0.13;
+      var vLen = Math.sqrt(vx * vx + vy * vy + vz * vz);
+      var vSpd = 3.0 + Math.random() * 0.8;
+      meteor.d[0] = vx / vLen * vSpd;
+      meteor.d[1] = vy / vLen * vSpd;
+      meteor.d[2] = vz / vLen * vSpd;
     }
     if (meteor.on) {
       meteor.t += dt;
       var mk = meteor.t / meteor.dur;
       if (mk >= 1) {
         meteor.on = false;
-        meteor.next = T + 5 + Math.random() * 8;
+        meteor.next = T + (METEOR_DEBUG ? 0.35 : 4 + Math.random() * 6);
       } else {
         var mpx = meteor.p0[0] + meteor.d[0] * meteor.t;
         var mpy = meteor.p0[1] + meteor.d[1] * meteor.t;
@@ -1598,12 +1621,26 @@
         var sdy = meteor.d[0] * basisUp[0] + meteor.d[1] * basisUp[1] + meteor.d[2] * basisUp[2];
         var mrot = Math.atan2(sdy, sdx);
         var menv = Math.sin(Math.PI * mk);
-        drawSprite(mVP, texGlow, mpx, mpy, mpz, 0.42, mrot, CUR.star, 0.80 * menv * GA, 6.0);
+
+        // 拖尾：12 段沿轨迹向后排布，细而锐，亮度快速衰减
+        for (var ti = 1; ti <= 12; ti++) {
+          var tb = ti * 0.052;
+          var tk = 1 - ti / 13;
+          drawSprite(mVP, texGlow,
+            mpx - meteor.d[0] * tb, mpy - meteor.d[1] * tb, mpz - meteor.d[2] * tb,
+            0.30 * (0.22 + 0.78 * tk), mrot, CUR.star,
+            0.52 * tk * tk * menv * GA, 2.4);
+        }
+
+        // 亮头部：柔光 + 白色核心
+        drawSprite(mVP, texGlow, mpx, mpy, mpz, 0.42, mrot, [1.00, 0.98, 0.94], 0.85 * menv * GA, 3.0);
+        drawSprite(mVP, texGlow, mpx, mpy, mpz, 0.17, 0, [1.00, 1.00, 1.00], 1.00 * menv * GA, 1.0);
       }
     }
 
+
     gl.disable(gl.DEPTH_TEST);
-    drawSprite(mVP, texGlow, 0, STAR_Y, 0, 1.15, 0, CUR.starHalo, 0.20 * GA);
+    drawSprite(mVP, texGlow, 0, STAR_Y, 0, 0.95, 0, CUR.starHalo, 0.165 * GA);
     drawSprite(mVP, texStar, 0, STAR_Y, 0, 0.60, T * 0.10, CUR.star, 1.00 * GA);
   }
 
