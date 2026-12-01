@@ -85,7 +85,8 @@
 | `theme-noir.html` | 墨玉冷银（锁定） |
 | `THEMES.md` | 四套配色方案明细 |
 | `christmas-tree-v17.6.html` | 旧版入口，自动跳转到 `index.html` |
-| `christmas_tree.py` | **Python 桌面版**：纯标准库 tkinter 实现，PyCharm 打开直接 Run 即可，按 1/2/3/4 切换主题 |
+| `christmas_tree.py` | **Python 桌面版（pygame，60FPS）**：效果对齐网页版，需先 `pip install pygame`（一次）；按 1/2/3/4 切换主题 |
+| `christmas_tree_lite.py` | Python 零依赖精简版（tkinter 标准库，无需安装任何东西，约 25FPS） |
 
 ## 本地运行
 
