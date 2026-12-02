@@ -481,42 +481,47 @@ async function toggleMusic(){
 $('music').onclick=()=>toggleMusic();
 
 /* ========== 手势识别（MediaPipe GestureRecognizer） ========== */
+/* 运行库与模型已自托管在本页同源目录，CDN 作为兜底；全程带超时与阶段提示 */
+const WASM_BASES=["wasm","https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"];
+const MODEL_BASES=["models/gesture_recognizer.task","https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task"];
+const CDN_ESM="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+const GESTURE_MAP='🤟 音乐 · ☝ 超级烟花 · 👍 流星雨 · ✌ 换配色 · 🖐 炸开 · ✊ 聚合 · 👎 重生长';
+function withTimeout(p,ms,why){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(why+" 超时")),ms))])}
 let gestureActive=false,gestureRecognizer=null,lastGesture=null,gestureCooldown=0,videoStream=null;
 const videoEl=$('camPreview');
 const gHint=$('gHint');
 
 async function initGesture(){
- try{
-  const mp=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm");
-  const vision=await mp.FilesetResolver.forVisionTasks(
-   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-  );
-  gestureRecognizer=await mp.GestureRecognizer.createFromOptions(vision,{
-   baseOptions:{
-    modelAssetPath:"https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task",
-    delegate:"GPU"
-   },
-   runningMode:"VIDEO",
-   numHands:1
-  });
-  return true;
- }catch(err){
-  console.warn("Gesture init failed",err);
-  return false;
+ const combos=[];
+ for(const wb of WASM_BASES)for(const mb of MODEL_BASES)combos.push([wb,mb]);
+ let lastErr=null;
+ for(const [wasmBase,mb] of combos){
+  try{
+   $('gesture').textContent='… 加载运行库';
+   const mp=await withTimeout(import(CDN_ESM),20000,"运行库模块");
+   const vision=await withTimeout(mp.FilesetResolver.forVisionTasks(wasmBase),25000,"运行库文件");
+   $('gesture').textContent='… 下载手势模型(约8MB)';
+   gestureRecognizer=await withTimeout(mp.GestureRecognizer.createFromOptions(vision,{
+    baseOptions:{modelAssetPath:mb,delegate:"GPU"},
+    runningMode:"VIDEO",numHands:1
+   }),45000,"手势模型");
+   return true;
+  }catch(e){lastErr=e}
  }
+ throw lastErr||new Error("未知原因");
 }
 
 async function startCamera(){
  try{
-  videoStream=await navigator.mediaDevices.getUserMedia({
+  videoStream=await withTimeout(navigator.mediaDevices.getUserMedia({
    video:{facingMode:"user",width:{ideal:320},height:{ideal:240}},
    audio:false
-  });
+  }),30000,"摄像头权限");
   videoEl.srcObject=videoStream;
   await videoEl.play();
   videoEl.classList.add('show');
   gHint.classList.add('show');
-  gHint.textContent='🤟 音乐 · ☝ 超级烟花 · 👍 流星雨 · ✌ 换配色 · 🖐 炸开 · ✊ 聚合 · 👎 重生长';
+  gHint.textContent='手势就绪 · '+GESTURE_MAP;
   return true;
  }catch(e){
   console.warn("Camera error",e);
@@ -588,22 +593,20 @@ $('gesture').onclick=async()=>{
   return;
  }
  $('gesture').textContent='… 加载中';
- const ok=await initGesture();
- if(!ok){
+ try{
+  const ok=await initGesture();
+  if(!ok)throw new Error('初始化失败');
+  const camOk=await startCamera();
+  if(!camOk)throw new Error('摄像头不可用');
+  gestureActive=true;
+  $('gesture').textContent='✋ 手势开启';
+  $('gesture').classList.add('active');
+ }catch(err){
   $('gesture').textContent='✋ 手势';
   gHint.classList.add('show');
-  gHint.textContent='手势模型加载失败，请检查网络';
-  setTimeout(()=>gHint.classList.remove('show'),3500);
-  return;
+  gHint.textContent='手势加载失败：'+((err&&err.message)||'未知原因')+'。可稍后重试，或直接用顶部按钮触发特效';
+  setTimeout(()=>gHint.classList.remove('show'),7000);
  }
- const camOk=await startCamera();
- if(!camOk){
-  $('gesture').textContent='✋ 手势';
-  return;
- }
- gestureActive=true;
- $('gesture').textContent='✋ 手势开启';
- $('gesture').classList.add('active');
 };
 
 function resizeAll(){bg.resize();tree.resize();snow.resize();fx.resize();makeScene()}
