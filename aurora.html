@@ -86,6 +86,7 @@ button.active{background:rgba(40,80,70,.7);border-color:rgba(var(--rule),.7)}
   <button id="regrow" aria-label="重现树木生长动画">↻ 生长重现</button>
   <button id="theme" aria-label="切换配色主题">🎨 配色</button>
   <button id="gesture" aria-label="开启或关闭手势控制">✋ 手势</button>
+  <button id="manual" aria-label="打开手势使用说明书" onclick="window.open('gesture-manual.html','_blank')">📖 说明书</button>
 </div>
 <div class="blessing-overlay" id="blessing">
   <div class="blessing-cn" id="blessCn">愿你所遇皆温暖，所盼皆如愿</div>
@@ -98,6 +99,17 @@ button.active{background:rgba(40,80,70,.7);border-color:rgba(var(--rule),.7)}
 import { FilesetResolver, GestureRecognizer } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
 const $=id=>document.getElementById(id);
+/* Service Worker：模型与运行库只下载一次（file:// 下自动跳过） */
+if ('serviceWorker' in navigator && location.protocol==='https:') {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+function swReady(timeoutMs){
+  if (!('serviceWorker' in navigator) || location.protocol!=='https:') return Promise.resolve(false);
+  return Promise.race([
+    navigator.serviceWorker.ready.then(()=>true).catch(()=>false),
+    new Promise(r=>setTimeout(()=>r(false), timeoutMs||1500))
+  ]);
+}
 const TAU=Math.PI*2;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const random=(min,max)=>min+Math.random()*(max-min);
@@ -594,6 +606,7 @@ $('gesture').onclick=async()=>{
  }
  $('gesture').textContent='… 加载中';
  try{
+  await swReady(1500);
   const ok=await initGesture();
   if(!ok)throw new Error('初始化失败');
   const camOk=await startCamera();
