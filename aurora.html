@@ -510,7 +510,7 @@ async function initGesture(){
  for(const [wasmBase,mb] of combos){
   try{
    $('gesture').textContent='… 加载运行库';
-   const mp=await withTimeout(import(CDN_ESM),20000,"运行库模块");
+   const mp=await withTimeout(import("./vision_bundle.mjs").catch(()=>import(CDN_ESM)),20000,"运行库模块");
    const vision=await withTimeout(mp.FilesetResolver.forVisionTasks(wasmBase),25000,"运行库文件");
    $('gesture').textContent='… 下载手势模型(约8MB)';
    gestureRecognizer=await withTimeout(mp.GestureRecognizer.createFromOptions(vision,{
@@ -520,7 +520,7 @@ async function initGesture(){
    return true;
   }catch(e){lastErr=e}
  }
- throw lastErr||new Error("未知原因");
+ throw lastErr||new Error("可能是手机网络无法访问相关资源，请尝试 Wi-Fi");
 }
 
 async function startCamera(){

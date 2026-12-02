@@ -4,6 +4,7 @@
 const CACHE = 'aurora-gesture-v2';
 const ASSETS = [
   'models/gesture_recognizer.task',
+  'vision_bundle.mjs',
   'wasm/vision_wasm_internal.js',
   'wasm/vision_wasm_internal.wasm',
   'wasm/vision_wasm_nosimd_internal.js',
