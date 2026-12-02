@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>手势加载调试</title>
+<style>body{background:#050a12;color:#cfe;font:15px/1.8 Consolas,"Microsoft YaHei",monospace;padding:20px}
+.ok{color:#8fe3c0}.bad{color:#ff9090}.stage{color:#f0d9a4}</style></head>
+<body>
+<div id="log">手势加载链路调试：<br></div>
+<script type="module">
+const logbox = document.getElementById('log');
+const log = (m, cls) => { logbox.innerHTML += '<div class="' + (cls||'') + '">' + m + '</div>'; console.log('[DBG] ' + m); };
+const withTimeout = (p, ms, why) => Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error(why+' 超时')),ms))]);
+log('页面协议: ' + location.protocol + '　同源: ' + location.origin, 'stage');
+try {
+  log('S1 动态导入 ./vision_bundle.mjs', 'stage');
+  const mp = await import('./vision_bundle.mjs');
+  log('S1 ✓ 导出: ' + Object.keys(mp).filter(k=>/Gesture|Fileset/.test(k)).join(', '), 'ok');
+  log('S2 FilesetResolver.forVisionTasks("wasm")', 'stage');
+  const vision = await withTimeout(mp.FilesetResolver.forVisionTasks('wasm'), 40000, 'wasm 加载');
+  log('S2 ✓ 运行库就绪', 'ok');
+  for (const delegate of ['GPU','CPU']) {
+    log('S3 createFromOptions · delegate=' + delegate, 'stage');
+    try {
+      const gr = await withTimeout(mp.GestureRecognizer.createFromOptions(vision, {
+        baseOptions:{ modelAssetPath:'models/gesture_recognizer.task', delegate },
+        runningMode:'VIDEO', numHands:1
+      }), 90000, '手势模型');
+      log('S3 ✓ 识别器就绪 (' + delegate + ')　closing=' + !!gr.close, 'ok');
+      log('=== 全部通过 ===', 'ok');
+      try { gr.close(); } catch(e) {}
+      break;
+    } catch (e3) {
+      log('S3 ✗ (' + delegate + '): ' + (e3.message || e3), 'bad');
+      if (delegate === 'CPU') throw e3;
+    }
+  }
+} catch (e) {
+  log('✗ 最终失败: ' + ((e && (e.message || e.toString())) || e), 'bad');
+}
+</script>
+</body>
+</html>
