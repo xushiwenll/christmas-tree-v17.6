@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>手势使用说明书 · Aurora Christmas</title>
+<style>
+:root{--night:#030b14;--panel:#081820;--accent:#fff0ca;--gold:#f0d9a4;
+      --rule:255,230,177;--soft:#cfe0da;--dim:#8ba39d;--ok:#8fe3c0;--warn:#ffcf8a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--night);color:#fff;font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+ -webkit-tap-highlight-color:transparent}
+body{padding:max(18px,env(safe-area-inset-top)) 16px 60px;max-width:760px;margin:0 auto}
+h1{font-weight:500;font-size:clamp(26px,6vw,40px);color:var(--accent);
+   text-shadow:0 0 18px rgba(255,239,198,.35);margin:6px 0 4px}
+.eyebrow{font-size:10px;letter-spacing:5px;color:var(--dim)}
+.rule{height:1px;background:linear-gradient(90deg,rgba(var(--rule),.6),transparent);margin:16px 0 22px}
+h2{font-weight:500;font-size:19px;color:var(--gold);margin:34px 0 12px;letter-spacing:1px}
+h2 .no{display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;
+  background:rgba(var(--rule),.14);border:1px solid rgba(var(--rule),.35);font-size:13px;margin-right:9px;color:var(--accent)}
+.card{background:var(--panel);border:1px solid rgba(var(--rule),.14);border-radius:14px;
+  padding:16px 18px;margin:12px 0;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.grow{display:flex;gap:14px;align-items:flex-start}
+.gicon{flex:0 0 58px;height:58px;border-radius:14px;background:rgba(var(--rule),.10);
+  border:1px solid rgba(var(--rule),.28);display:flex;align-items:center;justify-content:center;
+  font-size:30px;filter:drop-shadow(0 0 10px rgba(255,239,198,.3))}
+.gname{font-size:16px;color:var(--accent);letter-spacing:1px;margin:0 0 3px}
+.geng{font-size:10px;letter-spacing:2px;color:var(--dim);margin:0 0 7px}
+.geff{font-size:13.5px;line-height:1.75;color:#eef4ef;margin:0}
+.geff b{color:var(--ok);font-weight:600}
+.geff .diff{display:block;margin-top:7px;font-size:12px;color:var(--warn);
+  background:rgba(255,207,138,.08);border-left:3px solid rgba(255,207,138,.55);
+  padding:6px 9px;border-radius:0 8px 8px 0;line-height:1.65}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+th,td{border:1px solid rgba(var(--rule),.16);padding:9px 11px;text-align:left;vertical-align:top;line-height:1.6}
+th{background:rgba(var(--rule),.10);color:var(--accent);font-weight:500;letter-spacing:1px;white-space:nowrap}
+td .em{font-size:20px;margin-right:6px}
+.step{display:flex;gap:12px;margin:10px 0}
+.step .n{flex:0 0 24px;height:24px;border-radius:50%;background:rgba(143,227,192,.15);
+  border:1px solid rgba(143,227,192,.5);color:var(--ok);font-size:13px;text-align:center;line-height:22px}
+.step p{margin:0;font-size:13.5px;line-height:1.8;color:#eef4ef}
+.tip{background:rgba(143,227,192,.07);border:1px solid rgba(143,227,192,.25);border-radius:12px;
+  padding:13px 16px;font-size:13px;line-height:1.8;color:var(--soft);margin:12px 0}
+.warnbox{background:rgba(255,207,138,.07);border:1px solid rgba(255,207,138,.35);border-radius:12px;
+  padding:13px 16px;font-size:13px;line-height:1.8;color:var(--warn);margin:12px 0}
+code{background:rgba(var(--rule),.12);padding:2px 7px;border-radius:6px;font-size:12px;color:var(--gold)}
+.footer{margin-top:40px;text-align:center;font-size:10px;letter-spacing:3px;color:var(--dim)}
+.star{position:fixed;pointer-events:none;color:rgba(255,244,214,.5);font-size:11px;animation:tw 3s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.15}to{opacity:.75}}
+@media(max-width:520px){.grow{gap:10px}.gicon{flex:0 0 48px;height:48px;font-size:25px}.gname{font-size:14.5px}}
+</style>
+</head>
+<body>
+<div class="eyebrow">AURORA CHRISTMAS · GESTURE MANUAL</div>
+<h1>手势使用说明书</h1>
+<div class="rule"></div>
+
+<h2><span class="no">一</span>准备工作</h2>
+<div class="card">
+ <div class="step"><div class="n">1</div><p>打开 <code>Aurora</code> 页面（在线版需 HTTPS，本说明书底部有地址）。</p></div>
+ <div class="step"><div class="n">2</div><p>点右上角 <code>✋ 手势</code> 按钮。第一次会下载约 8MB 手势模型，按钮会依次显示
+   「加载运行库 → 下载手势模型 → 摄像头权限」，十几秒即可完成，之后浏览器会缓存、秒开。</p></div>
+ <div class="step"><div class="n">3</div><p>浏览器弹出摄像头权限时选择<b>允许</b>。左下角出现小预览窗、提示条显示
+   「手势就绪」，即可开始使用。</p></div>
+</div>
+<div class="tip">💡 提示条会随时反馈识别结果（如「✌ 已切换配色」「👍 流星雨来了」），做手势时留意它。</div>
+
+<h2><span class="no">二</span>七个摄像头手势</h2>
+
+<div class="card"><div class="grow"><div class="gicon">🤟</div><div>
+ <p class="gname">ILoveYou 手势</p><p class="geng">THUMB + INDEX + PINKY · 音乐开关</p>
+ <p class="geff">伸出<b>大拇指、食指、小指</b>（比出"我爱你"手型）→ <b>切换背景音乐开 / 关</b>。
+ <span class="diff">开关状态会写进提示条：「🤟 音乐已开启 / 已关闭」，同时右上角音乐按钮文字同步变化。</span></p>
+</div></div></div>
+
+<div class="card"><div class="grow"><div class="gicon">☝️</div><div>
+ <p class="gname">单指上举</p><p class="geng">POINTING_UP · 超级烟花</p>
+ <p class="geff">只伸<b>食指</b>指向上方 → 触发<b>超级烟花</b>：三连发、每发约 200 发粒子、
+ 全彩 0–360° 色相、附带<b>双层冲击波光环</b>向四周扩散。
+ <span class="diff">与普通烟花的差别：普通烟花只有一发约 120 发、使用当前主题的双色调；超级烟花是
+ 三连发 × 240 发、全彩虹色、带冲击波环，范围大约是普通的两倍，视觉冲击完全不同。</span></p>
+</div></div></div>
+
+<div class="card"><div class="grow"><div class="gicon">👍</div><div>
+ <p class="gname">点赞</p><p class="geng">THUMB_UP · 流星雨</p>
+ <p class="geff">竖起<b>大拇指</b> → 一次落下 <b>9 颗流星</b>，速度快 1.5 倍、
+ 拖尾长 2 倍（34px）、更亮更粗。
+ <span class="diff">与普通流星的差别：平时每 4–7 秒只有 <b>1 颗</b>普通流星；流星雨是 <b>9 颗连续坠落</b>，
+ 拖尾明显更长更亮，像一场小型流星暴，一眼就能区分。</span></p>
+</div></div></div>
+
+<div class="card"><div class="grow"><div class="gicon">✌️</div><div>
+ <p class="gname">两指手势</p><p class="geng">VICTORY · 切换配色主题</p>
+ <p class="geff">比出 <b>V 字</b> → 切换到下一套配色主题（共三套：流金翡翠 → 粉雪玫瑰 → 冰晶极光 循环）。
+ <span class="diff">切换时整棵树会<b>自动重播从底部生长的动画</b>，新配色随生长逐层点亮，标题、文字、按钮颜色同步变化。</span></p>
+</div></div></div>
+
+<div class="card"><div class="grow"><div class="gicon">🖐️</div><div>
+ <p class="gname">张开手掌</p><p class="geng">OPEN_PALM · 粒子炸开</p>
+ <p class="geff">五指<b>全部张开</b> → 树上的粒子向四周<b>炸开</b>，屏幕中央浮现你写的祝福语大字。
+ <span class="diff">炸开状态下树体轮廓消失、只留漫天光粒；同时伴随三波彩色火花爆发。</span></p>
+</div></div></div>
+
+<div class="card"><div class="grow"><div class="gicon">✊</div><div>
+ <p class="gname">握拳</p><p class="geng">CLOSED_FIST · 粒子聚合</p>
+ <p class="geff"><b>握紧拳头</b> → 炸开的粒子被"引力"拉回，<b>重新聚合成圣诞树</b>，祝福语淡出。</p>
+</div></div></div>
+
+<div class="card"><div class="grow"><div class="gicon">👎</div><div>
+ <p class="gname">拇指向下</p><p class="geng">THUMB_DOWN · 重播生长</p>
+ <p class="geff">拇指<b>向下</b> → 树木<b>重新从底部生长一遍</b>（约 5 秒），粒子按高度自下而上依次点亮。
+ <span class="diff">顶部的星星会在生长完成的最后一刻才点亮，可以盯着看这个收尾。</span></p>
+</div></div></div>
+
+<h2><span class="no">三</span>没有摄像头也能玩</h2>
+<div class="card">
+ <p class="geff">页面右上角的按钮与手势一一对应：</p>
+ <table>
+  <tr><th>按钮</th><th>等效手势</th></tr>
+  <tr><td><span class="em">♫</span>圣诞音乐</td><td>🤟 音乐开关</td></tr>
+  <tr><td><span class="em">✧</span>点亮烟花</td><td>普通烟花（小）</td></tr>
+  <tr><td><span class="em">🎆</span>超级烟花</td><td>☝️ 超级烟花</td></tr>
+  <tr><td><span class="em">☄</span>许愿流星</td><td>普通流星（5 颗）</td></tr>
+  <tr><td><span class="em">🌠</span>流星雨</td><td>👍 流星雨</td></tr>
+  <tr><td><span class="em">↻</span>生长重现</td><td>👎 重播生长</td></tr>
+  <tr><td><span class="em">🎨</span>配色</td><td>✌️ 切换主题</td></tr>
+  <tr><td><span class="em">🖐</span>手势</td><td>开关摄像头识别</td></tr>
+ </table>
+</div>
+
+<h2><span class="no">四</span>使用技巧</h2>
+<div class="card">
+ <div class="step"><div class="n">1</div><p><b>距离</b>：距离镜头约 30–60cm，让整只手都在画面里。</p></div>
+ <div class="step"><div class="n">2</div><p><b>停留</b>：手势做出后<b>保持 1 秒左右</b>再放下，识别更稳定；
+   每个手势之间隔约 1 秒（系统自带 0.9 秒防抖）。</p></div>
+ <div class="step"><div class="n">3</div><p><b>光线</b>：顺光使用，背光或黑暗环境识别率会下降。</p></div>
+ <div class="step"><div class="n">4</div><p><b>一次一个</b>：一次只做一个手势，做完放下再换下一个。</p></div>
+ <div class="step"><div class="n">5</div><p><b>置信度</b>：识别分数低于 0.55 会被忽略，所以动作要标准（特别是 ILoveYou 手型）。</p></div>
+</div>
+
+<h2><span class="no">五</span>常见问题</h2>
+<div class="card">
+ <p class="geff"><b style="color:var(--ok)">Q：点「手势」一直加载中？</b><br>
+  V2 版已修复：模型与运行库改为同源自托管并带 45 秒超时。若仍失败，提示条会给出具体原因；
+  手机上请检查网络，或尝试 Wi-Fi / 切换接入点。</p>
+ <p class="geff"><b style="color:var(--ok)">Q：提示「摄像头权限 超时」？</b><br>
+  权限弹窗被忽略或拒绝。到系统设置里给浏览器授予摄像头权限后重试。</p>
+ <p class="geff"><b style="color:var(--ok)">Q：手势有时候没反应？</b><br>
+  正常现象：分数低于 0.55 的识别会被过滤，手不要挡住手指根部；ILoveYou 手型要把三根手指都伸直。</p>
+ <p class="geff"><b style="color:var(--ok)">Q：必须联网吗？</b><br>
+  打开页面和加载手势模型需要网络（首次约 8MB）；运行起来之后特效全部本地计算。</p>
+</div>
+
+<div class="rule"></div>
+<h2><span class="no">六</span>在线地址</h2>
+<div class="card">
+ <p class="geff">手势版页面：<code>https://xushiwenll.github.io/christmas-tree-v17.6/aurora.html</code><br>
+ 网页版圣诞树：<code>https://xushiwenll.github.io/christmas-tree-v17.6/</code><br>
+ 说明书（本页）：<code>https://xushiwenll.github.io/christmas-tree-v17.6/gesture-manual.html</code></p>
+</div>
+
+<p class="footer">AURORA CHRISTMAS · GESTURE MANUAL · MADE OF LIGHT</p>
+<script>
+(function(){
+ const spots=[[8,22],[88,12],[30,64],[76,78],[55,30],[14,44],[92,50],[40,84]];
+ spots.forEach(function(s,i){
+  const d=document.createElement('div');
+  d.className='star';d.textContent='✦';
+  d.style.left=s[0]+'%';d.style.top=s[1]+'%';
+  d.style.animationDelay=(i*0.4)+'s';
+  document.body.appendChild(d);
+ });
+})();
+</script>
+</body>
+</html>
