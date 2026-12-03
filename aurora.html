@@ -112,6 +112,10 @@ function swReady(timeoutMs){
 }
 const TAU=Math.PI*2;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* 调试/演示参数：?t=主题  ?grow=0..1 冻结生长  ?demo=fire|meteor|smallfire|explode */
+const Q=new URLSearchParams(location.search);
+const Q_THEME=Q.get('t');
+const Q_GROW=Q.has('grow')?Math.min(1,Math.max(0,parseFloat(Q.get('grow')))):-1;
 const random=(min,max)=>min+Math.random()*(max-min);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 function canvasSetup(id){
@@ -170,7 +174,7 @@ const THEMES={
   css:{accent:'#d8ecff',glowA:'rgba(214,236,252,.45)',glowB:'rgba(160,200,240,.22)',rule:'200,232,252',soft:'#c5d8ea',msgc:'#e2eef8'}}
 };
 const THEME_ORDER=['jade','rose','ice'];
-let ti=Math.max(0,THEME_ORDER.indexOf(store.get('ac_theme'))),th=THEMES[THEME_ORDER[ti]];
+let ti=Math.max(0,THEME_ORDER.indexOf(Q_THEME||store.get('ac_theme'))),th=THEMES[THEME_ORDER[ti]];
 let sprites=[];
 function glowSprite(inner,middle){
  const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');
@@ -326,7 +330,7 @@ function homePos(p,g,time){
 function height0(p,g){return g.height*.016*p.r*p.r}
 function drawTree(now){
  const c=tree.ctx,g=geometry(),time=reduced?0:now*.001,{cx,top,base,height,half}=g;c.clearRect(0,0,g.w,g.h);
- gp0=reduced?1:Math.min(1,(now-growStart)/GROW_MS);
+ gp0=Q_GROW>=0?Q_GROW:(reduced?1:Math.min(1,(now-growStart)/GROW_MS));
  const sp=ease(gp0*1.35);boughAlpha=sp;
  let halo=c.createRadialGradient(cx,top+height*.53,0,cx,top+height*.53,half*1.55);halo.addColorStop(0,`rgba(${th.halo[0]},.13)`);halo.addColorStop(.42,`rgba(${th.halo[1]},.065)`);halo.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=halo;c.globalAlpha=sp;c.fillRect(cx-half*1.6,top-half*.2,half*3.2,height*1.15);c.globalAlpha=1;
  drawGround(c,g,now);drawSanta(c,g,time);
@@ -457,6 +461,8 @@ $('shower').onclick=()=>meteorShower();
 const demo=new URLSearchParams(location.search).get('demo');
 if(demo==='fire'||demo==='all'){setTimeout(()=>burstSuper(innerWidth*.45,innerHeight*.30),1600);setTimeout(()=>burstSuper(innerWidth*.62,innerHeight*.36),3200)}
 if(demo==='meteor'||demo==='all'){setTimeout(()=>meteorShower(),2200)}
+if(demo==='smallfire'){setTimeout(()=>{$('fire').click()},1700)}
+if(demo==='explode'){setTimeout(()=>{explodeParticles()},1900)}
 $('regrow').onclick=()=>{growStart=performance.now();if(exploded)gatherParticles()};
 
 /* 祝福语轮播 + 自定义（编辑后停止轮播并保存） */
